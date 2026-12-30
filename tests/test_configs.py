@@ -118,4 +118,36 @@ def test_claude_desktop_paths(home, platform, where):
 def test_guess_app(tmp_path):
     assert guess_app(tmp_path / ".cursor/mcp.json") == "Cursor"
     assert guess_app(tmp_path / ".mcp.json") == "Claude Code"
+    assert guess_app(tmp_path / ".kiro/settings/mcp.json") == "Kiro"
+    assert guess_app(tmp_path / ".zed/settings.json") == "Zed"
+    assert guess_app(tmp_path / "cline_mcp_settings.json") == "Cline"
     assert guess_app(tmp_path / "x.json") == "other"
+
+
+@pytest.mark.parametrize("platform,where", [
+    ("darwin", ".config/zed/settings.json"),
+    ("win32", "AppData/Roaming/Zed/settings.json"),
+    ("linux", ".config/zed/settings.json"),
+])
+def test_zed_context_servers(home, platform, where):
+    write(home / where, {"context_servers": {"z": {"url": "https://z.example/mcp"}}})
+    servers, _, _ = discover({"HOME": str(home)}, home / "work", platform=platform)
+    assert [(s.app, s.name) for s in servers] == [("Zed", "z")]
+
+
+@pytest.mark.parametrize("platform,where", [
+    ("darwin", "Library/Application Support/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json"),
+    ("win32", "AppData/Roaming/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json"),
+    ("linux", ".config/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json"),
+])
+def test_cline_paths(home, platform, where):
+    write(home / where, {"mcpServers": {"c": {"url": "https://c.example/mcp"}}})
+    servers, _, _ = discover({"HOME": str(home)}, home / "work", platform=platform)
+    assert [(s.app, s.name) for s in servers] == [("Cline", "c")]
+
+
+@pytest.mark.parametrize("platform", ["darwin", "win32", "linux"])
+def test_kiro_paths(home, platform):
+    write(home / ".kiro/settings/mcp.json", {"mcpServers": {"k": {"url": "https://k.example/mcp"}}})
+    servers, _, _ = discover({"HOME": str(home)}, home / "work", platform=platform)
+    assert [(s.app, s.name) for s in servers] == [("Kiro", "k")]

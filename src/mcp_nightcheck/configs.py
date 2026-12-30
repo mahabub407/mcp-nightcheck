@@ -63,13 +63,13 @@ def known_paths(env: Mapping[str, str], cwd: Path, platform: str = sys.platform)
     home = _home(env)
     if platform == "darwin":
         support = home / "Library/Application Support"
-        claude, code = support / "Claude", support / "Code/User"
+        claude, code, zed = support / "Claude", support / "Code/User", home / ".config/zed"
     elif platform == "win32":
         appdata = Path(env.get("APPDATA") or home / "AppData/Roaming")
-        claude, code = appdata / "Claude", appdata / "Code/User"
+        claude, code, zed = appdata / "Claude", appdata / "Code/User", appdata / "Zed"
     else:
         dot = Path(env.get("XDG_CONFIG_HOME") or home / ".config")
-        claude, code = dot / "Claude", dot / "Code/User"
+        claude, code, zed = dot / "Claude", dot / "Code/User", dot / "zed"
     claude_dir = env.get("CLAUDE_CONFIG_DIR")
     return [
         ("Claude Code", (Path(claude_dir) if claude_dir else home) / ".claude.json"),
@@ -81,9 +81,14 @@ def known_paths(env: Mapping[str, str], cwd: Path, platform: str = sys.platform)
         ("Cursor", cwd / ".cursor/mcp.json"),
         ("VS Code", code / "mcp.json"),
         ("VS Code", cwd / ".vscode/mcp.json"),
+        ("Cline", code / "globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json"),
         ("Gemini CLI", home / ".gemini/settings.json"),
         ("Gemini CLI", cwd / ".gemini/settings.json"),
         ("Windsurf", home / ".codeium/windsurf/mcp_config.json"),
+        ("Kiro", home / ".kiro/settings/mcp.json"),
+        ("Kiro", cwd / ".kiro/settings/mcp.json"),
+        ("Zed", zed / "settings.json"),
+        ("Zed", cwd / ".zed/settings.json"),
     ]
 
 
@@ -91,8 +96,9 @@ def guess_app(path: Path) -> str:
     parts = path.as_posix().lower()
     for hint, app in (
         (".claude.json", "Claude Code"), ("claude_desktop_config", "Claude Desktop"), (".codex/", "Codex"),
-        (".cursor/", "Cursor"), (".vscode/", "VS Code"), ("code/user/", "VS Code"), (".gemini/", "Gemini CLI"),
-        ("windsurf/", "Windsurf"), (".mcp.json", "Claude Code"),
+        (".cursor/", "Cursor"), (".vscode/", "VS Code"), ("code/user/", "VS Code"),
+        ("cline_mcp_settings", "Cline"), (".gemini/", "Gemini CLI"),
+        ("windsurf/", "Windsurf"), (".kiro/", "Kiro"), ("zed/", "Zed"), (".mcp.json", "Claude Code"),
     ):
         if hint in parts:
             return app
@@ -100,7 +106,7 @@ def guess_app(path: Path) -> str:
 
 
 def _tables(data: dict) -> Iterable[dict]:
-    for key in ("mcpServers", "mcp_servers", "servers"):
+    for key in ("mcpServers", "mcp_servers", "servers", "context_servers"):
         if isinstance(data.get(key), dict):
             yield data[key]
     nested = data.get("mcp")

@@ -84,7 +84,7 @@ or couldn't read one of the settings files.
 | Codex | yes | when it keeps sign-ins in a file, not in the system keychain |
 | Gemini CLI | yes | unless it's set to encrypt them |
 | `mcp-remote`, started by any app | yes | yes |
-| Cursor, VS Code, Windsurf | yes | no |
+| Cursor, VS Code, Windsurf, Kiro, Cline, Zed | yes | no |
 | Connectors added on claude.ai or chatgpt.com | no | no |
 
 Where it can't see the sign-in, it asks the server whether it offers renewal and
