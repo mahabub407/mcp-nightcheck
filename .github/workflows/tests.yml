@@ -1,0 +1,73 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: python ${{ matrix.python }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest, windows-latest]
+        python: ["3.9", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install pytest
+      - run: python -m pytest -q
+
+  real-apps:
+    # Signs the newest Claude Code, Codex and mcp-remote in to the test server.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --prefix "$RUNNER_TEMP/apps" @anthropic-ai/claude-code @openai/codex mcp-remote
+      - run: python -m pip install pytest
+      - run: MCP_NIGHTCHECK_BIN="$RUNNER_TEMP/apps/node_modules/.bin" python -m pytest -q tests/test_real_apps.py
+        env:
+          MCP_NIGHTCHECK_REAL: "1"
+
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install build && python -m build
+      - name: The installed command runs
+        run: |
+          python -m pip install dist/*.whl
+          mcp-nightcheck --version
+          mcp-nightcheck --offline examples/mcp.json
+
+  no-claude-files:
+    # This repository must never contain .claude files or folders, now or in
+    # its history.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: No .claude in the tree
+        run: |
+          if git ls-files | grep -E '(^|/)\.claude(/|$)'; then echo "::error::.claude files are tracked"; exit 1; fi
+      - name: No .claude in the history
+        run: |
+          if git log --all --name-only --format= | grep -E '(^|/)\.claude(/|$)'; then echo "::error::.claude files are in the history"; exit 1; fi
+      - name: .gitignore keeps .claude out
+        run: grep -qxE '\.claude/?' .gitignore
