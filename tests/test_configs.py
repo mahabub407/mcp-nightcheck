@@ -1,4 +1,5 @@
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -122,6 +123,18 @@ def test_guess_app(tmp_path):
     assert guess_app(tmp_path / ".zed/settings.json") == "Zed"
     assert guess_app(tmp_path / "cline_mcp_settings.json") == "Cline"
     assert guess_app(tmp_path / "x.json") == "other"
+
+
+@pytest.mark.parametrize("path,app", [
+    ("/home/me/.config/Code/User/globalStorage/saoudrizwan.claude-dev/settings/cline_mcp_settings.json", "Cline"),
+    ("/home/me/.config/Code/User/mcp.json", "VS Code"),
+    ("/home/me/.config/zed/settings.json", "Zed"),
+    ("C:/Users/me/AppData/Roaming/Zed/settings.json", "Zed"),
+    ("/home/me/organized/.mcp.json", "Claude Code"),
+    ("/home/me/authorized/settings.json", "other"),
+])
+def test_guess_app_from_the_whole_path(path, app):
+    assert guess_app(Path(path)) == app
 
 
 @pytest.mark.parametrize("platform,where", [

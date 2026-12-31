@@ -96,9 +96,10 @@ def guess_app(path: Path) -> str:
     parts = path.as_posix().lower()
     for hint, app in (
         (".claude.json", "Claude Code"), ("claude_desktop_config", "Claude Desktop"), (".codex/", "Codex"),
-        (".cursor/", "Cursor"), (".vscode/", "VS Code"), ("code/user/", "VS Code"),
-        ("cline_mcp_settings", "Cline"), (".gemini/", "Gemini CLI"),
-        ("windsurf/", "Windsurf"), (".kiro/", "Kiro"), ("zed/", "Zed"), (".mcp.json", "Claude Code"),
+        (".cursor/", "Cursor"), (".vscode/", "VS Code"),
+        ("cline_mcp_settings", "Cline"),  # before VS Code: Cline's file sits in VS Code's folder
+        ("code/user/", "VS Code"), (".gemini/", "Gemini CLI"), ("windsurf/", "Windsurf"), (".kiro/", "Kiro"),
+        ("/zed/", "Zed"), ("/.zed/", "Zed"), (".mcp.json", "Claude Code"),
     ):
         if hint in parts:
             return app
